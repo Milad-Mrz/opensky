@@ -1,8 +1,0 @@
-{"provider":"google","model":"gemini-4-live","trial":1,"setupMs":1517,"actionMs":913,"hit":true}
-{"provider":"openrouter","model":"gemini-3.8-live","trial":1,"setupMs":3422,"actionMs":1130,"hit":true}
-{"provider":"google","model":"gemini-4-live","trial":2,"setupMs":848,"actionMs":1577,"hit":true}
-{"provider":"openrouter","model":"gemini-3.8-live","trial":2,"setupMs":4472,"actionMs":1126,"hit":true}
-{"provider":"google","model":"gemini-4-live","trial":3,"setupMs":680,"actionMs":1203,"hit":true}
-{"provider":"openrouter","model":"gemini-3.8-live","trial":3,"setupMs":3520,"actionMs":1189,"hit":true}
-{"provider":"google","model":"gemini-4-live","trial":4,"setupMs":813,"actionMs":1419,"hit":true}
-{"provider":"openrouter","model":"gemini-3.8-live","trial":4,"setupMs":2602,"actionMs":1350,"hit":true}

@@ -1,8 +1,0 @@
-{"provider":"ollama","model":"qwen3-vl:2b-instruct","edge":0,"warmupMs":3831}
-{"screen":"permissions","target":"Start listening button","box":[644,1039,884,1115],"point":[724,900],"hit":true,"ms":1164}
-{"screen":"connect","target":"Permissions tab","box":[348,196,613,262],"point":[500,185],"hit":true,"ms":1154}
-{"screen":"preferences","target":"Slower mouse movement checkbox","box":[844,694,877,729],"point":[894,634],"hit":false,"ms":1074}
-{"screen":"gemini","target":"Get a key link","box":[750,463,884,490],"point":[825,432],"hit":true,"ms":1120}
-{"screen":"openrouter","target":"Skip for now button","box":[100,922,275,957],"point":[175,885],"hit":true,"ms":1104}
-{"screen":"command","target":"Settings sliders icon","box":[768,67,800,98],"point":[804,344],"hit":true,"ms":1142}
-{"screen":"listening","target":"Stop button with the square icon","box":[750,49,818,116],"point":[802,224],"hit":true,"ms":1152}

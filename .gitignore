@@ -1,16 +1,1 @@
-node_modules/
-dist/
-vendor/
-.DS_Store
-.env
-.env.*
-*.log
-*.pem
-*.p12
-*.pfx
-*.p8
-*.cer
-*.provisionprofile
-*.key
-coverage/
-preferences.json
+__pycache__/
