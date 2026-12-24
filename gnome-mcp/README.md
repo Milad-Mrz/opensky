@@ -13,7 +13,7 @@ and keyboard on it. It works through the normal GNOME screen sharing dialog.
 Use the full path to this folder. Run this once:
 
 ```sh
-claude mcp add --scope user desktop-control -- /usr/bin/python3 -I -B /path/to/gnome-mcp/server.py
+claude mcp add --scope user desktop-control -- /usr/bin/python3 -I -B /path/to/opensky/server.py
 ```
 
 `--scope user` makes it available in every project. Without it, the server is only
@@ -96,7 +96,7 @@ The tests use a fake helper. They share no screen and send no input.
 `vendor/gnome-portal.py` and `vendor/pipewire.py` come from
 [saadkamal/opensky](https://github.com/saadkamal/opensky), commit
 `1740d9ebdb0a1999cabd8ae53bee2277654dc150`. They are under the MIT License, see
-`vendor/LICENSE`. Keep that file with them.
+`LICENSE`. Keep that file with them.
 
 `pipewire.py` is unchanged. `gnome-portal.py` has these edits:
 
@@ -106,3 +106,5 @@ The tests use a fake helper. They share no screen and send no input.
    needed for characters such as `@`, `#` and `{`.
 3. If GNOME stops reporting input activity, the session closes. Before, the check for
    an active user would have stopped without a sign.
+4. Parts that this server does not use are removed: hiding Opensky's bar, clipboard
+   paste and restoring a saved permission.

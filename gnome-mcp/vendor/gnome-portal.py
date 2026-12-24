@@ -40,13 +40,9 @@ QUIET = 0.12
 AGAIN = 0.15
 # Updates in a row that say the same as the one before, without a picture.
 REPEATS = 3
-# How long a picture may wait until Opensky's bar has left it.
-BAR_TIMEOUT = 0.4
-BAR_UNSEEN = 0.15
 ASK_EVERY_TIME = 0
 BUTTONS = {"left": 0x110, "right": 0x111}
 CONTROL = {"\n": 0xFF0D, "\t": 0xFF09}
-SHIFT, INSERT = 0xFFE1, 0xFF63
 INPUT_SOURCES = "org.gnome.desktop.input-sources"
 LAYOUT_ERROR = "Unknown keyboard layout"
 NO_PORTAL = "Install xdg-desktop-portal-gnome, then log out and back in."
@@ -150,7 +146,7 @@ class Keyboard:
         return keys
 
     def text(self, value):
-        """Return the keys for this text, or None if it has to be pasted."""
+        """Return the keys for this text, or None if the layout can't type it."""
         keys = self.active()
         codes = []
         for char in value:
@@ -215,7 +211,7 @@ class Activity:
 
 
 def can_share(results):
-    """Only remember a choice that supplies both devices and one usable monitor."""
+    """Whether the person allowed both devices and chose one usable monitor."""
     devices = results.get("devices", 0)
     if not isinstance(devices, int) or devices & REQUIRED_DEVICES != REQUIRED_DEVICES:
         return False
@@ -243,7 +239,7 @@ class Desktop:
         self.cursor = self.point = self.target = self.pending_move = None
         self.observed = self.requested = self.repeats = 0
         self.count = 0
-        self.waiting = self.bar = None
+        self.waiting = None
         self.stopping = False
 
     def call(self, interface, method, args, fds=False):
@@ -266,13 +262,6 @@ class Desktop:
             self.bus.signal_unsubscribe(subscription)
             self.waiting = None
             code, results = params.unpack()
-            # Even a screen-only grant can be remembered. Restoring it would
-            # skip the chooser and fail again. Keep a full grant even on Stop.
-            if method == "Start" and code == 0:
-                if not can_share(results):
-                    self.emit({"event": "incomplete"})
-                elif results.get("restore_token"):
-                    self.emit({"event": "token", "token": results["restore_token"]})
             if self.stopping:
                 self.session = results.get("session_handle", self.session)
                 self.finish()
@@ -341,7 +330,7 @@ class Desktop:
         self.loop.quit()
         return False
 
-    def start(self, restore, done, fail):
+    def start(self, done, fail):
         def created(results):
             self.session = results["session_handle"]
             self.bus.signal_subscribe(
@@ -357,8 +346,6 @@ class Desktop:
                 "types": V("u", REQUIRED_DEVICES),
                 "persist_mode": V("u", ASK_EVERY_TIME),
             }
-            if restore:
-                options["restore_token"] = V("s", restore)
             self.request(
                 REMOTE,
                 "SelectDevices",
@@ -530,68 +517,6 @@ class Desktop:
 
     # Commands
 
-    def leaving(self, message):
-        """Opensky is about to hide its bar, which covers this part of the display.
-
-        GNOME sends a picture only when something changed, and at most 30 a second.
-        The newest one can still show the bar after it's gone, so remember what is
-        there now. Without a place, only wait for a moment.
-        """
-        area = message.get("area")
-        self.bar = (
-            area,
-            area and self.spots(area),
-            time.monotonic() + (BAR_TIMEOUT if area else BAR_UNSEEN),
-        )
-
-    def spots(self, area):
-        """Colors from the middle of an area, spread over a few rows."""
-        x, y, width, height = area
-        shown = self.shown
-        spots = (
-            int((y + height * (0.3 + row / 10)) * shown.height) * shown.stride
-            + int((x + width * (0.25 + column / 48)) * shown.width) * 4
-            for row in range(5)
-            for column in range(24)
-        )
-        return [shown.pixels[at : at + 3] for at in spots]
-
-    def bar_shows(self):
-        """Whether the newest picture can still have the hidden bar in it."""
-        if not self.bar:
-            return False
-        area, before, until = self.bar
-        if time.monotonic() < until:
-            if not area:
-                return True
-            # A spinner or a word may have moved. The rest of the bar has not.
-            changed = sum(
-                sum(abs(a - b) for a, b in zip(*pair)) > 24
-                for pair in zip(before, self.spots(area))
-            )
-            if changed * 2 <= len(before):
-                return True
-        self.bar = None
-        return False
-
-    def picture(self, done, fail):
-        """Send the newest picture, once Opensky's bar has left it."""
-
-        def ready():
-            if self.stopping:
-                return False
-            try:
-                if self.bar_shows():
-                    return True
-                done(self.frame({}))
-            except Exception as error:
-                fail(describe(error))
-            return False
-
-        # Keep the GLib loop free for Stop and the next picture.
-        if ready():
-            GLib.timeout_add(8, ready)
-
     def frame(self, _message):
         shown = self.shown
         width, height, stride = shown.width, shown.height, shown.stride
@@ -613,9 +538,8 @@ class Desktop:
             "active": self.activity.active(now),
         }
 
-    def settle(self, message):
-        # After a review, only discard input up to the approval itself.
-        self.activity.settle(time.monotonic(), 0 if message.get("reviewed") else 0.3)
+    def settle(self, _message):
+        self.activity.settle(time.monotonic(), 0.3)
         self.pending_move = None
 
     def fresh_cursor(self):
@@ -777,16 +701,9 @@ class Desktop:
             self.key(code, 1)
             self.key(code, 0)
 
-    def paste(self, _message):
-        # The source may have disappeared while Opensky saved the clipboard.
-        self.keyboard.active()
-        # Terminals don't paste with Ctrl + V. This works in both.
-        self.chord([(SHIFT, False), (INSERT, False)])
-
 
 COMMANDS = (
     "frame",
-    "leaving",
     "pointer",
     "settle",
     "move",
@@ -795,7 +712,6 @@ COMMANDS = (
     "press",
     "typable",
     "type",
-    "paste",
 )
 
 
@@ -844,7 +760,6 @@ def main():
         try:
             if name == "start":
                 desktop.start(
-                    message.get("token"),
                     lambda result: emit({"id": number, **result}),
                     fail,
                 )
@@ -855,9 +770,8 @@ def main():
                 desktop.after_move(message, lambda: emit({"id": number}), fail)
                 return
             if name == "frame":
-                desktop.picture(
-                    lambda result: emit({"id": number, **result[0]}, result[1]), fail
-                )
+                result, payload = desktop.frame(message)
+                emit({"id": number, **result}, payload)
                 return
             result = getattr(desktop, name)(message)
             emit({"id": number, **(result or {})})

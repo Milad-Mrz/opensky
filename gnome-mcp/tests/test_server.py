@@ -31,7 +31,7 @@ META = {
     "io.modelcontextprotocol/protocolVersion": "2026-07-28",
     "io.modelcontextprotocol/clientCapabilities": {},
 }
-INPUT_OPS = {"move", "click", "scroll", "type", "press", "paste"}
+INPUT_OPS = {"move", "click", "scroll", "type", "press"}
 
 
 class Client:
