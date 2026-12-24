@@ -8,20 +8,16 @@ and keyboard on it. It works through the normal GNOME screen sharing dialog.
 - It needs system Python 3 with Pillow and PyGObject, and the GNOME desktop portal
   (`python3-pil`, `python3-gi`, `xdg-desktop-portal-gnome`).
 
-## Add it to Claude Code
+## Add it to an MCP client
 
-Use the full path to this folder. Run this once:
-
-```sh
-claude mcp add --scope user desktop-control -- /usr/bin/python3 -I -B /path/to/opensky/server.py
-```
-
-`--scope user` makes it available in every project. Without it, the server is only
-available in the folder where you run the command. To remove it:
+Add a stdio server with this command. Use the full path to this folder:
 
 ```sh
-claude mcp remove --scope user desktop-control
+/usr/bin/python3 -I -B /path/to/opensky/server.py
 ```
+
+It is meant for the moments when a window, menu or pop-up blocks the work and no
+command can do it.
 
 Do not allow the input tools without asking. Approve each call.
 
