@@ -331,6 +331,20 @@ class Actions(Base):
         self.assertEqual("".join(m["text"] for m in client.ops("type")), "é" * 250 + "\n")
         self.assertEqual([len(m["text"]) for m in client.ops("type")], [100, 100, 51])
 
+    def test_click_first(self):
+        client = self.ready()
+        client.call("type_text", text="a", x=720, y=450)
+        client.call("press_key", keys="escape", x=720, y=450)
+        ops = [m["op"] for m in client.ops()]
+        self.assertEqual(ops, ["move", "click", "type", "move", "click", "press"])
+        self.assertEqual((client.ops("click")[0]["x"], client.ops("click")[0]["y"]), (1060, 650))
+
+    def test_click_first_needs_both_and_a_confirmed_move(self):
+        client = self.ready("move-fails")
+        self.refused(client.call("type_text", text="a", x=1), "both x and y")
+        self.refused(client.call("type_text", text="a", x=1, y=1), "could not confirm")
+        self.assertEqual(client.ops("type") + client.ops("click"), [])
+
     def test_text_the_layout_cannot_type(self):
         client = self.ready()
         self.refused(client.call("type_text", text="5 €"), "layout")

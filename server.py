@@ -59,6 +59,7 @@ QUIET = 0.18
 # The key press that approves a tool call also counts as activity for 0.5 s.
 PATIENCE = 1.5
 TYPE_CHUNK = 100
+FOCUS_WAIT = 0.15  # Time for a window to take the focus after a click.
 
 FRAME_POLL = 0.04
 NO_CHANGE = 0.5
@@ -478,14 +479,31 @@ class Desktop:
 
         return self.act(action, "Scrolled.")
 
-    def type_text(self, text, submit=False):
+    def focus(self, x, y):
+        """Return a function that clicks here first, or does nothing without x and y."""
+        if (x is None) != (y is None):
+            raise ToolError("Give both x and y, or none of them.")
+        if x is None:
+            return lambda: None
+        target = self.target(x, y)
+
+        def click():
+            self.move_first(target)
+            self.session().request("click", **target, button="left", count=1)
+            time.sleep(FOCUS_WAIT)
+
+        return click
+
+    def type_text(self, text, submit=False, x=None, y=None):
         text = clean_text(text, submit)
+        focus = self.focus(x, y)
 
         def action():
             if not self.session().request("typable", text=text)[0].get("typable"):
                 raise ToolError(
                     "The active keyboard layout can't type this text. Nothing was typed."
                 )
+            focus()
             for at in range(0, len(text), TYPE_CHUNK):
                 try:
                     if at:
@@ -499,9 +517,15 @@ class Desktop:
 
         return self.act(action, "Typed.")
 
-    def press_key(self, keys, submit=False):
+    def press_key(self, keys, submit=False, x=None, y=None):
         codes = parse_keys(keys, submit)
-        return self.act(lambda: self.session().request("press", keys=codes), "Pressed.")
+        focus = self.focus(x, y)
+
+        def action():
+            focus()
+            self.session().request("press", keys=codes)
+
+        return self.act(action, "Pressed.")
 
 
 # Tool descriptions
@@ -592,17 +616,31 @@ TOOLS = [
     tool(
         "type_text",
         "Type text",
-        "Type text into the focused window. Check the focus in a screenshot first. "
+        "Type text into the focused window. Give x and y to click the text field first: "
+        "after the user approves a call, the terminal usually has the focus. "
         "With submit, line breaks are allowed and Enter is pressed once at the end. "
         "Returns a new screenshot.",
-        schema(("text",), text={"type": "string", "maxLength": MAX_TEXT}, submit=SUBMIT),
+        schema(
+            ("text",),
+            text={"type": "string", "maxLength": MAX_TEXT},
+            submit=SUBMIT,
+            x=X,
+            y=Y,
+        ),
     ),
     tool(
         "press_key",
         "Press a key",
         'Press one key or a shortcut, such as "escape", "ctrl+l" or "alt+f4". Enter, '
-        "ctrl+j and ctrl+m need submit. Returns a new screenshot.",
-        schema(("keys",), keys={"type": "string", "maxLength": 40}, submit=SUBMIT),
+        "ctrl+j and ctrl+m need submit. Give x and y to click the right window first. "
+        "Returns a new screenshot.",
+        schema(
+            ("keys",),
+            keys={"type": "string", "maxLength": 40},
+            submit=SUBMIT,
+            x=X,
+            y=Y,
+        ),
     ),
     tool(
         "stop",

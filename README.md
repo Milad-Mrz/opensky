@@ -29,8 +29,8 @@ Do not allow the input tools without asking. Approve each call.
 | `click` | Left or right click, 1 to 3 times. |
 | `move` | Moves the pointer. |
 | `scroll` | Scrolls up or down, 1 to 10 steps. |
-| `type_text` | Types up to 2000 characters. |
-| `press_key` | Presses a key or a shortcut, such as `ctrl+l`. |
+| `type_text` | Types up to 2000 characters. Can click the text field first. |
+| `press_key` | Presses a key or a shortcut, such as `ctrl+l`. Can click first. |
 | `stop` | Ends screen sharing. |
 
 In GNOME's dialog, choose one display and turn on "Allow Remote Interaction".
