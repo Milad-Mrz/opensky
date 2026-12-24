@@ -1,7 +1,0 @@
-{"provider":"whisper","prompt":"Scroll down.","lastVoicedMs":780}
-{"trial":1,"frames":0,"ms":778,"step":{"action":"scroll","dy":600},"hit":true}
-{"trial":2,"frames":0,"ms":376,"step":{"action":"scroll","dy":600},"hit":true}
-{"trial":3,"frames":0,"ms":364,"step":{"action":"scroll","dy":600},"hit":true}
-{"trial":4,"frames":0,"ms":369,"step":{"action":"scroll","dy":600},"hit":true}
-{"trial":5,"frames":0,"ms":363,"step":{"action":"scroll","dy":600},"hit":true}
-{"trial":6,"frames":0,"ms":370,"step":{"action":"scroll","dy":600},"hit":true}

@@ -1,7 +1,0 @@
-{"provider":"minicpm","readyMs":2418,"prompt":"What color is the big circle now? Answer with one word.","lastVoicedMs":3160}
-{"from":"red","expected":"blue","reply":"Blue.","ms":1394,"hit":true}
-{"from":"blue","expected":"green","reply":"Green.","ms":1433,"hit":true}
-{"from":"green","expected":"red","reply":"Red.","ms":1585,"hit":true}
-{"from":"red","expected":"green","reply":"Green.","ms":1638,"hit":true}
-{"from":"green","expected":"blue","reply":"Blue.","ms":1472,"hit":true}
-{"from":"blue","expected":"red","reply":"Red.","ms":1528,"hit":true}

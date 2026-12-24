@@ -1,8 +1,0 @@
-{"provider":"studio","model":"Qwen4-35B-A3B-4bit","warmupMs":2432}
-{"screen":"permissions","target":"Start listening button","box":[644,1039,884,1115],"point":[794,907],"hit":true,"ms":2158}
-{"screen":"connect","target":"Permissions tab","box":[348,196,613,262],"point":[497,195],"hit":true,"ms":1966}
-{"screen":"preferences","target":"Slower mouse movement checkbox","box":[844,694,877,729],"point":[896,637],"hit":false,"ms":1752}
-{"screen":"gemini","target":"Get a key link","box":[750,463,884,490],"point":[852,435],"hit":true,"ms":1805}
-{"screen":"openrouter","target":"Skip for now button","box":[100,922,275,957],"point":[192,896],"hit":true,"ms":1772}
-{"screen":"command","target":"Settings sliders icon","box":[768,67,800,98],"point":[819,375],"hit":true,"ms":685}
-{"screen":"listening","target":"Stop button with the square icon","box":[750,49,818,116],"point":[818,237],"hit":true,"ms":823}
