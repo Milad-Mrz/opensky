@@ -38,6 +38,21 @@ Positions are pixels in the last screenshot. Each action returns a new screensho
 the same picture with "No visible change". The pointer is not in the picture. Its
 position is in the text.
 
+## Green pointer
+
+GNOME has one pointer, so the server moves yours. To see when it does, make a green
+copy of your pointer theme once:
+
+```sh
+/usr/bin/python3 -I make_green_pointer.py
+```
+
+The pointer is then green while the server sends input, and for 1.5 seconds after. The
+helper changes the GNOME setting `cursor-theme` for that time and sets it back. If it is
+killed and the pointer stays green, run
+`gsettings reset org.gnome.desktop.interface cursor-theme`. Without the green theme,
+nothing changes.
+
 ## How to stop
 
 - Click the screen sharing icon in the GNOME top bar and stop sharing.
@@ -104,3 +119,4 @@ The tests use a fake helper. They share no screen and send no input.
    an active user would have stopped without a sign.
 4. Parts that this server does not use are removed: hiding Opensky's bar, clipboard
    paste and restoring a saved permission.
+5. The pointer is green while the helper sends input (`Mark`).

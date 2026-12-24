@@ -44,6 +44,9 @@ ASK_EVERY_TIME = 0
 BUTTONS = {"left": 0x110, "right": 0x111}
 CONTROL = {"\n": 0xFF0D, "\t": 0xFF09}
 INPUT_SOURCES = "org.gnome.desktop.input-sources"
+INTERFACE = "org.gnome.desktop.interface"
+GREEN = "desktop-control-green"
+GREEN_TIME = 1500  # Milliseconds to stay green after the last input.
 LAYOUT_ERROR = "Unknown keyboard layout"
 NO_PORTAL = "Install xdg-desktop-portal-gnome, then log out and back in."
 V = GLib.Variant
@@ -210,6 +213,43 @@ class Activity:
         return self.touched > 0 and now - self.touched < self.RECENT
 
 
+class Mark:
+    """Show a green pointer while this helper sends input, if that theme exists."""
+
+    def __init__(self):
+        self.timer = self.settings = None
+        source = Gio.SettingsSchemaSource.get_default()
+        schema = source.lookup(INTERFACE, True) if source else None
+        theme = os.path.expanduser("~/.local/share/icons/%s/cursors" % GREEN)
+        if not schema or not schema.has_key("cursor-theme") or not os.path.isdir(theme):
+            return
+        self.settings = Gio.Settings.new(INTERFACE)
+        # A helper that was killed can leave the green pointer behind.
+        if self.settings.get_string("cursor-theme") == GREEN:
+            self.settings.reset("cursor-theme")
+        self.before = self.settings.get_user_value("cursor-theme")
+
+    def show(self):
+        if not self.settings:
+            return
+        if self.timer:
+            GLib.source_remove(self.timer)
+        else:
+            self.settings.set_string("cursor-theme", GREEN)
+        self.timer = GLib.timeout_add(GREEN_TIME, self.hide)
+
+    def hide(self):
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = None
+            if self.before is None:
+                self.settings.reset("cursor-theme")
+            else:
+                self.settings.set_value("cursor-theme", self.before)
+            Gio.Settings.sync()
+        return False
+
+
 def can_share(results):
     """Whether the person allowed both devices and chose one usable monitor."""
     devices = results.get("devices", 0)
@@ -235,6 +275,7 @@ class Desktop:
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.activity = Activity()
         self.keyboard = Keyboard()
+        self.mark = Mark()
         self.session = self.stream = self.shown = None
         self.cursor = self.point = self.target = self.pending_move = None
         self.observed = self.requested = self.repeats = 0
@@ -310,6 +351,7 @@ class Desktop:
             self.finish()
 
     def finish(self):
+        self.mark.hide()
         for path, kind in ((self.waiting, "Request"), (self.session, "Session")):
             if path:
                 try:
@@ -512,6 +554,7 @@ class Desktop:
             self.stop()
 
     def notify(self, method, signature, *args):
+        self.mark.show()
         self.call(REMOTE, method, V(signature, (self.session, {}, *args)))
         self.activity.sent = time.monotonic()
 

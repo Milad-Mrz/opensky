@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,11 @@ SERVER = os.path.join(ROOT, "server.py")
 spec = importlib.util.spec_from_file_location("server", SERVER)
 server = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(server)
+spec = importlib.util.spec_from_file_location(
+    "green", os.path.join(ROOT, "make_green_pointer.py")
+)
+green = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(green)
 
 MONITOR = {"x": 100, "y": 50, "width": 1920, "height": 1200}
 META = {
@@ -490,6 +496,61 @@ class Program(unittest.TestCase):
             source = file.read()
         self.assertEqual(re.findall(r'"persist_mode": (.*),', source), ['V("u", ASK_EVERY_TIME)'])
         self.assertIn("\nASK_EVERY_TIME = 0\n", source)
+
+
+class GreenPointer(unittest.TestCase):
+    def test_colors(self):
+        self.assertEqual(green.tint(0), 0)
+        self.assertEqual(green.tint(0xFF000000), 0xFF00C83C)
+        self.assertEqual(green.tint(0xFFFFFFFF), 0xFFFFFFFF)
+        self.assertEqual(green.tint(0x80808080), 0x80808080)
+
+    def test_only_pixels_change(self):
+        head = struct.pack("<4s3I", b"Xcur", 16, 0x10000, 1)
+        entry = struct.pack("<3I", green.IMAGE, 24, 28)
+        chunk = struct.pack("<9I", 36, green.IMAGE, 24, 1, 2, 1, 1, 0, 50)
+        data = head + entry + chunk + struct.pack("<2I", 0xFF000000, 0)
+        new = green.recolor(data, {})
+        self.assertEqual(new[:-8], data[:-8])
+        self.assertEqual(struct.unpack("<2I", new[-8:]), (0xFF00C83C, 0))
+        self.assertIsNone(green.recolor(b"text", {}))
+
+    def test_setting_is_put_back(self):
+        """Uses settings in memory, so the real pointer does not change."""
+        code = """
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("helper", sys.argv[1])
+helper = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(helper)
+os.makedirs(os.path.expanduser("~/.local/share/icons/%s/cursors" % helper.GREEN))
+helper.GREEN_TIME = 50
+for own in (None, "Mine", helper.GREEN):
+    settings = helper.Gio.Settings.new(helper.INTERFACE)
+    settings.reset("cursor-theme")
+    if own:
+        settings.set_string("cursor-theme", own)
+    mark = helper.Mark()
+    before = settings.get_string("cursor-theme")
+    assert before != helper.GREEN
+    mark.show(); mark.show()
+    assert settings.get_string("cursor-theme") == helper.GREEN
+    loop = helper.GLib.MainLoop()
+    helper.GLib.timeout_add(200, loop.quit)
+    loop.run()
+    assert settings.get_string("cursor-theme") == before
+    assert (settings.get_user_value("cursor-theme") is None) == (own != "Mine")
+    mark.show(); mark.hide()
+    assert settings.get_string("cursor-theme") == before
+print("fine")
+"""
+        with tempfile.TemporaryDirectory() as home:
+            env = {**os.environ, "HOME": home, "GSETTINGS_BACKEND": "memory"}
+            helper = os.path.join(ROOT, "vendor", "gnome-portal.py")
+            done = subprocess.run(
+                ["/usr/bin/python3", "-B", "-c", code, helper],
+                env=env, capture_output=True, text=True, timeout=20,
+            )
+        self.assertEqual(done.stdout, "fine\n", done.stderr)
 
 
 if __name__ == "__main__":
