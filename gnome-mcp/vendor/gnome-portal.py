@@ -43,7 +43,7 @@ REPEATS = 3
 # How long a picture may wait until Opensky's bar has left it.
 BAR_TIMEOUT = 0.4
 BAR_UNSEEN = 0.15
-KEEP_UNTIL_REVOKED = 2
+ASK_EVERY_TIME = 0
 BUTTONS = {"left": 0x110, "right": 0x111}
 CONTROL = {"\n": 0xFF0D, "\t": 0xFF09}
 SHIFT, INSERT = 0xFFE1, 0xFF63
@@ -92,7 +92,7 @@ def layout_keys(layout, variant=""):
         first = xkb.xkb_keymap_min_keycode(keymap)
         last = xkb.xkb_keymap_max_keycode(keymap)
         symbols = ctypes.POINTER(number)()
-        for level in (0, 1):
+        for level in (0, 1, 2):  # 2 is AltGr, which GNOME presses itself.
             for code in range(first, last + 1):
                 count = xkb.xkb_keymap_key_get_syms_by_level(
                     keymap, code, 0, level, ctypes.byref(symbols)
@@ -355,7 +355,7 @@ class Desktop:
             )
             options = {
                 "types": V("u", REQUIRED_DEVICES),
-                "persist_mode": V("u", KEEP_UNTIL_REVOKED),
+                "persist_mode": V("u", ASK_EVERY_TIME),
             }
             if restore:
                 options["restore_token"] = V("s", restore)
@@ -508,7 +508,13 @@ class Desktop:
         return reply.unpack()[0] / 1000
 
     def poll(self):
-        idle = self.idle()
+        try:
+            idle = self.idle()
+        except GLib.Error:
+            # Without this reading, the person's input can't be noticed.
+            self.emit({"event": "closed"})
+            self.stop()
+            return False
         self.activity.update(time.monotonic(), idle)
         return True
 
